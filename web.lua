@@ -72,8 +72,6 @@ end
 -- 把实时状态 + 配置 + 并发令牌打包给页面
 function Web:snapshot()
   local st = self.ctl.get_state()
-  st.version = "0.1.0"
-  st.config = self.config
   st.revision = self.revision
   st.token = self.token
   st.notice = self.notice

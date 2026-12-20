@@ -2,7 +2,7 @@
 -- 320x240 / Lua + LVGL 8.3 / 单前景应用
 -- 移植自网页版 wardrobe.html：6 套造型 + 4 个场景 + 专注倒计时 + 合成音效
 
-local APP = { VERSION = "2026-12-19-holocubic-v1" }
+local APP = { VERSION = "1.2.3" }
 
 local SCREEN_W, SCREEN_H = 320, 240
 local TICK_MS = 50
@@ -10,7 +10,10 @@ local CAT_S = 1.1
 local CAT_W, CAT_H = 110, 92
 local GROUND = 196
 local FISH_HOME = 34
-local APP_DIR = "/sd/apps/StrivingCat"
+local APP_DIR = assert(app.current().entry:match("^(.*)/[^/]+$"), "Invalid app entry")
+local IMAGE_DIR = APP_DIR:gsub("^/sd/", "S:/") .. "/img"
+local locale = dofile(APP_DIR .. "/locale.lua")
+local language = locale.language
 
 -- 网页可配置项（须在 beep 之前声明，否则 Lua 会当成全局变量）
 local soundEnabled = true
@@ -47,7 +50,7 @@ local fn_imgfree = rawget(_G, "lv_img_free_handle")
 -- 阶段 1：位图背景总开关。API 缺失 / 资源加载失败 / 运行期贴图失败，
 -- 都会自动降级回原来的线条版，保证旧固件和漏传 img/ 时仍能正常跑。
 local USE_BITMAP = true
-local bmpDiag = true
+local bmpDiag = false
 local bmpHandles = {}        -- number handle，仅供 lv_img_free_handle
 local bmpBG = nil             -- 启动时场景 1 的 {handle=N}，仅作加载成功标志
 local bmpFirstDrawn = false
@@ -69,7 +72,7 @@ end
 -- 直接把 number 传给 draw_img 会失败并触发 USE_BITMAP 自愈回退。
 local function loadBmp(name)
   if not fn_imgload then return nil end
-  local ok, h = pcall(fn_imgload, APP_DIR .. "/img/" .. name)
+  local ok, h = pcall(fn_imgload, IMAGE_DIR .. "/" .. name)
   if ok and type(h) == "number" and h > 0 then
     bmpHandles[#bmpHandles + 1] = h
     bmpLog("load " .. name .. " ok handle=" .. tostring(h))
@@ -117,7 +120,7 @@ end
 
 -- ---------- 阶段 2：精灵资源（懒加载 + cache + 失败自愈） ----------
 -- 帧名 {pose}_{dir}{idx}.bmp，例如 walk_l2.bmp；overlay 对称，不分朝向。
-local SPRITE_DIR = APP_DIR .. "/img"
+local SPRITE_DIR = IMAGE_DIR
 local SPRITE_POSES = { idle = 4, walk = 4, sleep = 2, study = 2, jump = 2 }
 local USE_SPRITE = true
 local spriteCache = {}        -- key -> {handle=N} 或 false（加载失败）
@@ -180,11 +183,12 @@ if not canvas then
 end
 if lv_obj_set_pos then pcall(lv_obj_set_pos, canvas, 0, 0) end
 
--- 中文字体（来自官方示例仓库 Noto Sans CJK 子集）
+-- Noto Sans CJK 字体子集，英文复用含 ASCII 的德文字库。
 local font_handles = {}
 local zhFont = nil
 if fn_fontload then
-  local ok, h = pcall(fn_fontload, "/sd/apps/StrivingCat/font/noto_sans_sc_medium_12_2bpp_common3000.bin")
+  local face = language == "en" and "de" or language
+  local ok, h = pcall(fn_fontload, APP_DIR .. "/font/cat_" .. face .. ".bin")
   if ok and type(h) == "number" and h > 0 then
     zhFont = h
     font_handles[#font_handles + 1] = h
@@ -280,7 +284,7 @@ local function textWidth(s, size)
     local b = s:byte(i)
     if b >= 128 then
       n = n + size
-      i = i + 3
+      i = i + (b < 224 and 2 or 3)
     else
       n = n + math.floor(size * 0.62)
       i = i + 1
@@ -294,15 +298,13 @@ local function TXT(x, y, maxw, text, color, size, font, align)
   text_dsc.color = color or 0xFFFFFF
   text_dsc.opa = 255
   text_dsc.font_size = size or 12
-  text_dsc.font_handle = font or zhFont
+  text_dsc.font_handle = font or (size <= 12 and zhFont or nil)
   text_dsc.align = align or ALIGN_LEFT
   fn_text(canvas, math.floor(x), math.floor(y), math.floor(maxw), tostring(text), text_dsc)
 end
 
-local function LBL(zh, en)
-  if zhFont then return zh end
-  return en
-end
+if not zhFont then language = "en" end
+local tr = locale.translator(language)
 
 -- ---------- 音效：Web Audio 换成 I2S 实时合成 PCM ----------
 local audioReady = false
@@ -324,16 +326,22 @@ local function ensureAudio()
   return audioReady
 end
 
+local function releaseAudio()
+  if not audioReady then return end
+  pcall(i2s.mute, 0)
+  pcall(i2s.stop, 0)
+  audioReady = false
+end
+
 local function beep(freq, dur, gain)
   if not soundEnabled then return end
-  if not ensureAudio() then return end
   local vol = 1
   if sys and sys.getvolume then
     local ok, v = pcall(sys.getvolume)
     if ok and tonumber(v) then vol = clamp(tonumber(v) / 100, 0, 1) end
   end
   local amp = math.floor(9000 * vol * (gain or 1))
-  if amp < 60 then return end
+  if amp < 60 or not ensureAudio() then return end
   local n = math.floor(8000 * dur)
   local parts = {}
   for i = 0, n - 1 do
@@ -369,14 +377,10 @@ local LOOKS = {
   { name = "学生猫", line = "再看五分钟书～" },
 }
 local SCENES = {
-  { name = "散步",   en = "Walk",  hint = "敲一下：换装 · 左右：切场景",
-    hintEn = "tap: change look  L/R: scene" },
-  { name = "钓鱼",   en = "Fish",  hint = "敲一下：出虫 · 连敲两下：钓小鱼",
-    hintEn = "tap: bug  double-tap: catch fish" },
-  { name = "捉老鼠", en = "Mouse", hint = "敲一下：放出老鼠去追",
-    hintEn = "tap: throw a mouse" },
-  { name = "奋斗",   en = "Focus", hint = "敲一下：切时长 · 连敲两下：开始/暂停",
-    hintEn = "tap: duration  double-tap: start/pause" },
+  { name = "散步", hint = "敲一下换装，左右键切换场景" },
+  { name = "钓鱼", hint = "单敲追虫，双敲钓鱼" },
+  { name = "捉老鼠", hint = "敲一下放出老鼠" },
+  { name = "奋斗", hint = "单敲选时长，双敲开始" },
 }
 local DURS = { 15, 30, 45, 60 }
 
@@ -406,8 +410,8 @@ local KNOCK_LEVELS = {         -- 档位 → {delta阈值(g), force偏离1g阈�
   { 0.22, 0.12 },             -- 3 保守：防误触
 }
 local KNOCK_COOLDOWN = 0.22    -- 单次敲击去抖冷却（秒）：必须 < 双击窗口
-local KNOCK_DOUBLE_FRAMES = 12 -- 双击窗口（帧，50ms/帧 = 600ms）
-local KNOCK_DIAG = true        -- 写 knock-log.txt 诊断日志；实机调好后可设为 false
+local DOUBLE_MS = 600
+local KNOCK_DIAG = false        -- 写 knock-log.txt 诊断日志；实机调好后可设为 false
 local knockLastSeq = nil       -- imu.raw() 采样序号，去重同一帧
 local knockLastAccel = nil     -- 上一次加速度 {ax,ay,az}（单位 g）
 local knockAt = -1             -- 最近一次确认敲击的时间（秒），做冷却防连发
@@ -439,7 +443,7 @@ local function setState(s)
 end
 
 local function say(text, dur)
-  speech = text
+  speech = tr(text)
   speechUntil = T + (dur or 40)
 end
 
@@ -518,7 +522,13 @@ local function cheer()
   SFX.cheer()
 end
 
+local function nowMs()
+  return type(millis) == "function" and millis() or T * TICK_MS
+end
+
+local timerTick = 0
 local function toggleTimer()
+  timerTick = nowMs()
   if timerState == "run" then
     timerState = "pause"
     SFX.tap()
@@ -536,19 +546,17 @@ local function toggleTimer()
   end
 end
 
--- 切换倒计时时长（15→30→45→60 循环）。force=true 时即使计时中也可切换
-local function cycleDuration(force)
-  if sceneIdx == 4 and (force or timerState ~= "run") then
-    if timerState == "run" then timerState = "pause" end
-    timerDurIdx = timerDurIdx % #DURS + 1
-    timerLeft = DURS[timerDurIdx] * 60
-    timerState = "idle"
-    timerFlash = 0
-    say("专注 " .. DURS[timerDurIdx] .. " 分钟", 30)
-    SFX.tap()
-  else
-    nextLook()
-  end
+local function resetTimer()
+  timerLeft = DURS[timerDurIdx] * 60
+  timerState, timerFlash = "idle", 0
+end
+
+local function cycleDuration()
+  if sceneIdx ~= 4 or timerState == "run" or timerState == "pause" then return end
+  timerDurIdx = timerDurIdx % #DURS + 1
+  resetTimer()
+  say(string.format(tr("专注 %d 分钟"), DURS[timerDurIdx]), 30)
+  SFX.tap()
 end
 
 -- 敲一下：按场景分发
@@ -564,7 +572,7 @@ local function singleAction()
   elseif sceneIdx == 3 then
     throwMouse()
   else
-    cycleDuration(true)
+    cycleDuration()
   end
 end
 
@@ -584,12 +592,17 @@ end
 -- 单击/双击判定：窗口内第二次 handlePress 走 doubleAction，超时走 singleAction。
 -- 窗口必须大于敲击冷却，否则第二下敲击会被冷却挡在窗口外，连击永远不生效。
 local function handlePress()
+  local now = nowMs()
   if pressPending then
+    local elapsed = (now - pressPending) & 0x7fffffff
     pressPending = nil
-    doubleAction()
-  else
-    pressPending = { at = T + KNOCK_DOUBLE_FRAMES }
+    if elapsed <= DOUBLE_MS then
+      doubleAction()
+      return
+    end
+    singleAction()
   end
+  pressPending = now
 end
 
 local function setupScene()
@@ -601,22 +614,22 @@ local function setupScene()
     y = GROUND - CAT_H
     setState("idle")
     nextActionAt = T + 30
-    say(LBL("散散步，伸个懒腰～", "Walking around~"), 40)
+    say("散散步，伸个懒腰～", 40)
   elseif sceneIdx == 2 then
     x, dir = FISH_HOME, 1
     y = GROUND - CAT_H
     setState("idle")
-    say(LBL("坐岸边钓个鱼吧～", "Fishing by the bank~"), 45)
+    say("坐岸边钓个鱼吧～", 45)
   elseif sceneIdx == 3 then
     x, dir = 90, 1
     y = GROUND - CAT_H
     setState("idle")
-    say(LBL("老鼠出没，准备冲！", "Ready to chase!"), 40)
+    say("老鼠出没，准备冲！", 40)
   else
     x, dir = 110, 1
     y = GROUND - CAT_H - 8
     setState("study")
-    say(LBL("专注开始，加油！", "Stay focused!"), 40)
+    say("专注开始，加油！", 40)
   end
 end
 
@@ -714,6 +727,11 @@ local STATE_NAMES = { idle = "发呆", walk = "散步", sleep = "睡觉",
 local TIMER_STATE_NAMES = { idle = "待开始", run = "专注中",
                             pause = "已暂停", done = "已完成" }
 
+local function flag(value, legacy)
+  if value == nil then value = legacy end
+  return (value == nil or value == true or tonumber(value) == 1) and 1 or 0
+end
+
 local function normConfig(src)
   src = type(src) == "table" and src or {}
   return {
@@ -728,24 +746,23 @@ local function normConfig(src)
       end
       return best
     end)(),
-    sound     = src.sound and 1 or 0,
-    auto_walk = src.auto_walk and 1 or 0,
-    speech    = src.speech and 1 or 0,
+    sound     = flag(src.sound),
+    auto_walk = flag(src.auto_walk),
+    speech    = flag(src.speech),
     -- 兼容旧配置：优先 knock，缺失时回退到 tilt，再缺失默认 1
-    knock     = (src.knock == nil) and ((src.tilt == nil) and 1 or (src.tilt and 1 or 0))
-                                  or (src.knock and 1 or 0),
+    knock     = flag(src.knock, src.tilt),
     knock_level = clamp(math.floor(tonumber(src.knock_level) or 1), 1, #KNOCK_LEVELS),
   }
 end
 
 local function applyDuration(minutes)
-  local idx = 2
-  for i, d in ipairs(DURS) do if d == minutes then idx = i end end
-  timerDurIdx = idx
-  if timerState ~= "run" then
-    timerLeft = DURS[timerDurIdx] * 60
-    timerState = "idle"
-    timerFlash = 0
+  if timerState == "run" or timerState == "pause" then return end
+  for i, d in ipairs(DURS) do
+    if d == minutes and timerDurIdx ~= i then
+      timerDurIdx = i
+      resetTimer()
+      return
+    end
   end
 end
 
@@ -786,6 +803,7 @@ end
 function ctl.apply(config)
   local cfg = normConfig(config)
   soundEnabled = cfg.sound == 1
+  if not soundEnabled then releaseAudio() end
   autoWalkEnabled = cfg.auto_walk == 1
   speechEnabled = cfg.speech == 1
   knockEnabled = cfg.knock == 1
@@ -801,15 +819,17 @@ end
 function ctl.get_state()
   syncConfig()
   local st = {
-    scene = sceneIdx, scene_name = SCENES[sceneIdx].name,
-    look = lookIdx, look_name = LOOKS[lookIdx].name,
-    state = state, state_name = STATE_NAMES[state] or state,
+    language = language, version = APP.VERSION, config = runningConfig,
+    font_loaded = zhFont ~= nil, imu_samples = knockSamples, audio_ready = audioReady,
+    scene = sceneIdx, scene_name = tr(SCENES[sceneIdx].name),
+    look = lookIdx, look_name = tr(LOOKS[lookIdx].name),
+    state = state, state_name = tr(STATE_NAMES[state] or state),
     x = math.floor(x),
-    timer_left = math.floor(timerLeft + 0.5),
+    timer_left = math.ceil(timerLeft),
     timer_min = DURS[timerDurIdx],
     timer_state = timerState,
-    timer_state_name = TIMER_STATE_NAMES[timerState] or timerState,
-    fps = 1000 / TICK_MS,
+    timer_state_name = tr(TIMER_STATE_NAMES[timerState] or timerState),
+    fps = APP.fps,
     render_mode = (USE_BITMAP and USE_SPRITE) and "bitmap+sprite"
                   or (USE_BITMAP and "bitmap") or (USE_SPRITE and "sprite") or "lines",
     bitmap_scene = USE_BITMAP and sceneIdx or 0,   -- 阶段 3：当前生效的位图背景场景
@@ -830,6 +850,7 @@ function ctl.action(name, value)
     SFX.tap()
     return true
   elseif name == "timer_min" then
+    if timerState == "run" or timerState == "pause" then return false, "timer_active" end
     applyDuration(tonumber(value) or DURS[timerDurIdx])
     return true
   elseif name == "interact" then
@@ -846,30 +867,14 @@ function ctl.action(name, value)
   elseif name == "jump" then
     jump(); return true
   elseif name == "say" then
-    say(LBL("喵～网页那边好呀！", "Hi from the web!"), 45)
+    say("喵～网页那边好呀！", 45)
     return true
-  elseif name == "timer_start" then
+  elseif name == "timer_start" or name == "timer_pause" then
     if sceneIdx ~= 4 then setScene(4) end
-    timerState = "run"
-    timerLeft = DURS[timerDurIdx] * 60
-    timerFlash = 0
-    SFX.tap()
-    return true
-  elseif name == "timer_pause" then
-    if timerState == "run" then
-      timerState = "pause"; SFX.tap()
-    elseif timerState == "pause" or timerState == "done" then
-      timerState = "run"; SFX.tap()
-    else
-      timerState = "run"
-      timerLeft = DURS[timerDurIdx] * 60
-      SFX.tap()
-    end
+    if name == "timer_pause" or timerState ~= "run" then toggleTimer() end
     return true
   elseif name == "timer_reset" then
-    timerState = "idle"
-    timerLeft = DURS[timerDurIdx] * 60
-    timerFlash = 0
+    resetTimer()
     return true
   end
   return false, "unknown_action"
@@ -894,7 +899,7 @@ local function updateCritter()
       critter.t = 0
       SFX.escape()
       jump()
-      say(LBL("没追上，回岸边继续钓～", "Back to the bank~"), 45)
+      say("没追上，回岸边继续钓～", 45)
     end
   elseif critter.phase == 3 then
     critter.t = critter.t + 1
@@ -906,7 +911,7 @@ local function updateCritter()
       walkTo(FISH_HOME, function()
         critter = nil
         setState("idle")
-        say(LBL("继续钓鱼～", "Back fishing~"), 30)
+        say("继续钓鱼～", 30)
       end)
     end
   end
@@ -920,7 +925,7 @@ local function updateMouse()
     mouse = nil
     targetX, onArrive = nil, nil
     setState("idle")
-    say(LBL("跑掉了…下次一定！", "It got away!"), 35)
+    say("跑掉了…下次一定！", 35)
     return
   end
   if state ~= "jump" then
@@ -932,7 +937,7 @@ local function updateMouse()
     jump()
     sparkle(mouse.x, mouse.y)
     SFX.success()
-    say(LBL("抓到啦！", "Got it!"), 40)
+    say("抓到啦！", 40)
     mouse = nil
     targetX, onArrive = nil, nil
   end
@@ -945,7 +950,7 @@ local function updateFish()
     fishProp.phase = 2
     SFX.success()
     sparkle(fishProp.x, 168)
-    say(LBL("钓到啦！今晚有鱼吃！", "Caught a fish!"), 45)
+    say("钓到啦！今晚有鱼吃！", 45)
   end
   if fishProp.phase == 2 and fishProp.t >= 40 then
     fishProp = nil
@@ -964,7 +969,7 @@ local function update()
   end
   if blinkLeft > 0 then blinkLeft = blinkLeft - 1 end
 
-  if pressPending and T >= pressPending.at then
+  if pressPending and ((nowMs() - pressPending) & 0x7fffffff) >= DOUBLE_MS then
     pressPending = nil
     singleAction()
   end
@@ -1009,9 +1014,9 @@ local function update()
       elseif r < 0.80 then
         setState("sleep")
         sleepUntil = T + 70
-        say(LBL("Zzz…", "Zzz..."), 70)
+        say("Zzz…", 70)
       else
-        say(LBL("喵～", "Meow~"), 40)
+        say("喵～", 40)
         nextActionAt = T + 50
       end
     end
@@ -1023,14 +1028,16 @@ local function update()
   else
     if state ~= "jump" and state ~= "walk" then setState("study") end
     if timerState == "run" then
-      timerLeft = timerLeft - TICK_MS / 1000
+      local now = nowMs()
+      timerLeft = timerLeft - ((now - timerTick) & 0x7fffffff) / 1000
+      timerTick = now
       if timerLeft <= 0 then
         timerLeft = 0
         timerState = "done"
         timerFlash = 60
         SFX.ring()
         sparkle(160, 52)
-        say(LBL("时间到！辛苦啦", "Time is up!"), 60)
+        say("时间到！辛苦啦", 60)
       end
     end
     if timerFlash > 0 then timerFlash = timerFlash - 1 end
@@ -1348,14 +1355,15 @@ end
 -- bitmapBg=true 时 HUD 底带已烘焙在背景图里，跳过半透明矩形避免叠色
 local function drawHUD(bitmapBg)
   if not bitmapBg then R(0, 0, SCREEN_W, 26, 0x101A2C, 240) end
-  TXT(8, 7, 150, LBL("场景 " .. sceneIdx .. "/4 " .. SCENES[sceneIdx].name,
-                   "Scene " .. sceneIdx .. "/4 " .. SCENES[sceneIdx].en),
-    0xFFFFFF, 12, zhFont)
-  TXT(176, 7, 138, LBL("造型 " .. LOOKS[lookIdx].name, "Look " .. lookIdx),
-    GOLD, 12, zhFont)
+  TXT(8, 7, 164, tr("场景") .. " " .. sceneIdx .. "/4 " .. tr(SCENES[sceneIdx].name), 0xFFFFFF, 12, zhFont)
+  TXT(176, 7, 138, tr("造型") .. " " .. tr(LOOKS[lookIdx].name), GOLD, 12, zhFont)
 
   if not bitmapBg then R(0, 214, SCREEN_W, 26, 0x101A2C, 240) end
-  TXT(8, 220, 304, LBL(SCENES[sceneIdx].hint, SCENES[sceneIdx].hintEn), SOFT, 11, zhFont)
+  local hint = SCENES[sceneIdx].hint
+  if sceneIdx == 4 and (timerState == "run" or timerState == "pause") then
+    hint = "双敲暂停或继续，长按上键重置"
+  end
+  TXT(8, 220, 304, tr(hint), SOFT, 12, zhFont)
 
   -- 场景4 倒计时框：压成紧凑横条（底边 70），把猫头顶留给说话气泡
   local timerRect = nil
@@ -1363,17 +1371,13 @@ local function drawHUD(bitmapBg)
     timerRect = { 70, 28, 180, 42 }        -- x, y, w, h
     local ax, ay, aw, ah = timerRect[1], timerRect[2], timerRect[3], timerRect[4]
     R(ax, ay, aw, ah, 0x101A2C, 235, 6, GOLD, 1)
-    local mm = math.floor(timerLeft / 60)
-    local ss = math.floor(timerLeft % 60)
+    local mm = math.floor(math.ceil(timerLeft) / 60)
+    local ss = math.ceil(timerLeft) % 60
     local label = string.format("%02d:%02d", mm, ss)
     local col = GOLD
     if timerState == "run" then col = 0xFF7A7A end
     TXT(ax + 10, ay + 4, 96, label, col, 22, bigFont)
-    local stText = "待开始"
-    if timerState == "run" then stText = "专注中"
-    elseif timerState == "pause" then stText = "已暂停"
-    elseif timerState == "done" then stText = "已完成" end
-    TXT(ax + 112, ay + 12, 62, LBL(stText, timerState), 0xFFFFFF, 11, zhFont)
+    TXT(ax + 106, ay + 12, 68, tr(TIMER_STATE_NAMES[timerState]), 0xFFFFFF, 12, zhFont)
     local total = DURS[timerDurIdx] * 60
     local p = clamp(timerLeft / total, 0, 1)
     local barY = ay + ah - 9
@@ -1443,6 +1447,28 @@ local function draw()
 end
 
 -- ---------- 按键 ----------
+local webUI, cleanup
+local function exitApp()
+  cleanup()
+  app.exit()
+end
+
+-- HID Pad uses SELECT/View (bit 12) and HOME (bit 15).
+-- Ignore a held button on launch or reconnection until it is released.
+local previousButtons
+local function padExit()
+  if not controller or not controller.state then return false end
+  local pad = controller.state("ble-main")
+  if not pad or pad.connected == false then
+    previousButtons = nil
+    return false
+  end
+  local buttons = math.floor(tonumber(pad.buttons) or 0)
+  local pressed = buttons & ~(previousButtons or buttons)
+  previousButtons = buttons
+  return (pressed & (4096 | 32768)) ~= 0
+end
+
 local function onKey(code, evt)
   if evt == key.SHORT then
     if code == key.LEFT then
@@ -1454,10 +1480,10 @@ local function onKey(code, evt)
     elseif code == key.UP then
       handlePress()
     elseif code == key.HOME then
-      if app and app.exit then pcall(app.exit) end
+      exitApp()
     end
   elseif evt == key.LONG_START then
-    if code == key.UP then cycleDuration() end
+    if code == key.UP and sceneIdx == 4 then resetTimer() end
   end
 end
 
@@ -1478,7 +1504,7 @@ end
 local mainTimer = nil
 local stopped = false
 
-local function cleanup()
+cleanup = function()
   if stopped then return end
   stopped = true
   if mainTimer then
@@ -1488,10 +1514,7 @@ local function cleanup()
   end
   if key and key.off then pcall(key.off) end
   if app and app.on then pcall(app.on, "imu", nil) end
-  if audioReady and i2s then
-    pcall(i2s.mute, 0)
-    pcall(i2s.stop, 0)
-  end
+  releaseAudio()
   if webUI then pcall(function() webUI:close() end); webUI = nil end
   for _, h in ipairs(bmpHandles) do
     if fn_imgfree then pcall(fn_imgfree, h) end
@@ -1522,17 +1545,25 @@ local function tick()
       return
     end
   end
+  if padExit() then exitApp(); return end
   update()
   draw()
+  local now = nowMs()
+  local elapsed = (now - APP.sampleStart) & 0x7fffffff
+  APP.frames = APP.frames + 1
+  if elapsed >= 1000 then
+    APP.fps = math.floor(APP.frames * 1000 / elapsed + 0.5)
+    APP.sampleStart, APP.frames = now, 0
+  end
 end
 
 -- ---------- WebUI 启动（失败不影响本机运行） ----------
-local webUI = nil
 do
   local ok, Web = pcall(dofile, APP_DIR .. "/web.lua")
   if ok and type(Web) == "table" and type(Web.new) == "function" then
     local ok2, inst = pcall(Web.new, APP_DIR, ctl)
     if ok2 and inst then
+      ctl.apply(inst.config)
       webUI = inst
       local ok3, err = pcall(function() inst:start() end)
       if not ok3 then
@@ -1556,6 +1587,7 @@ initBitmap()
 setupScene()
 draw()
 
+APP.sampleStart, APP.frames = nowMs(), 0
 if tmr and tmr.create then
   mainTimer = tmr.create()
   mainTimer:alarm(TICK_MS, tmr.ALARM_AUTO, function()
@@ -1564,7 +1596,7 @@ if tmr and tmr.create then
       if file and file.putcontents then
         pcall(file.putcontents, APP_DIR .. "/last-error.txt", tostring(err))
       end
-      cleanup()
+      exitApp()
     end
   end)
 end

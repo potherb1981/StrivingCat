@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StrivingCat · 小猫控制台</title>
+<title>StrivingCat · <span data-label="小猫控制台">小猫控制台</span></title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -65,86 +65,94 @@
          opacity: 0; transition: .25s; pointer-events: none; font-size: 12px; }
   #msg.show { opacity: 1; }
   #msg.err { border-color: #d98a8a; color: #b45a5a; }
+  .grid > * { min-width: 0; overflow-wrap: anywhere }
+  .section-title { gap: 10px; flex-wrap: wrap }
+  .section-title small { font-size: 12px; color: #715f50 }
+  .opt-btn .nm, label.tog, .hint { font-size: 12px }
+  .hint { color: #715f50 }
+  input[type=checkbox] { flex-shrink: 0 }
+  button:disabled { opacity: .6; cursor: default }
+  @media (max-width: 360px) { .grid.six { grid-template-columns: repeat(2,1fr) } }
 </style>
 </head>
 <body>
 <div id="panel">
   <div class="head">
-    <h2>🐾 小猫控制台</h2>
-    <span class="ver"><span class="dot" id="dot"></span><span id="ver">连接中…</span></span>
+    <h2>🐾 <span data-label="小猫控制台">小猫控制台</span></h2>
+    <span class="ver"><span class="dot" id="dot"></span><span id="ver"><span data-label="连接中…">连接中…</span></span></span>
   </div>
 
-  <div class="stat"><span>状态</span><b id="s-state">—</b></div>
-  <div class="stat"><span>场景</span><b id="s-scene">—</b></div>
-  <div class="stat"><span>造型</span><b id="s-look">—</b></div>
-  <div class="stat"><span>位置 X</span><b id="s-x">—</b></div>
-  <div class="stat"><span>倒计时</span><b id="s-timer">—</b></div>
-  <div class="stat"><span>帧率</span><b id="s-fps">—</b></div>
-  <div class="stat"><span>渲染</span><b id="s-render">—</b></div>
+  <div class="stat"><span><span data-label="状态">状态</span></span><b id="s-state">—</b></div>
+  <div class="stat"><span><span data-label="场景">场景</span></span><b id="s-scene">—</b></div>
+  <div class="stat"><span><span data-label="造型">造型</span></span><b id="s-look">—</b></div>
+  <div class="stat"><span><span data-label="位置 X">位置 X</span></span><b id="s-x">—</b></div>
+  <div class="stat"><span><span data-label="倒计时">倒计时</span></span><b id="s-timer">—</b></div>
+  <div class="stat"><span><span data-label="帧率">帧率</span></span><b id="s-fps">—</b></div>
+  <div class="stat"><span><span data-label="渲染">渲染</span></span><b id="s-render">—</b></div>
   <div class="bar"><i id="s-bar"></i></div>
 
   <div class="divider"></div>
-  <div class="section-title"><span>🌍 场景</span><small id="scene-desc">点按钮切换</small></div>
+  <div class="section-title"><span>🌍 <span data-label="场景">场景</span></span><small id="scene-desc"></small></div>
   <div class="grid" id="scenes">
-    <button class="opt-btn" data-scene="1"><span class="ico">🚶</span><span class="nm">散步</span></button>
-    <button class="opt-btn" data-scene="2"><span class="ico">🎣</span><span class="nm">钓鱼</span></button>
-    <button class="opt-btn" data-scene="3"><span class="ico">🐭</span><span class="nm">捉鼠</span></button>
-    <button class="opt-btn" data-scene="4"><span class="ico">📖</span><span class="nm">奋斗</span></button>
+    <button class="opt-btn" data-scene="1"><span class="ico">🚶</span><span class="nm"><span data-label="散步">散步</span></span></button>
+    <button class="opt-btn" data-scene="2"><span class="ico">🎣</span><span class="nm"><span data-label="钓鱼">钓鱼</span></span></button>
+    <button class="opt-btn" data-scene="3"><span class="ico">🐭</span><span class="nm"><span data-label="捉鼠">捉鼠</span></span></button>
+    <button class="opt-btn" data-scene="4"><span class="ico">📖</span><span class="nm"><span data-label="奋斗">奋斗</span></span></button>
   </div>
 
   <div class="divider"></div>
-  <div class="section-title"><span>👕 衣橱</span><small>点一下就换</small></div>
+  <div class="section-title"><span>👕 <span data-label="衣橱">衣橱</span></span><small><span data-label="点一下就换">点一下就换</span></small></div>
   <div class="grid six" id="looks">
-    <button class="opt-btn" data-look="1"><span class="ico">🐱</span><span class="nm">原味</span></button>
-    <button class="opt-btn" data-look="2"><span class="ico">🎨</span><span class="nm">艺术家</span></button>
-    <button class="opt-btn" data-look="3"><span class="ico">🕶️</span><span class="nm">酷猫</span></button>
-    <button class="opt-btn" data-look="4"><span class="ico">🔬</span><span class="nm">科学家</span></button>
-    <button class="opt-btn" data-look="5"><span class="ico">🚀</span><span class="nm">宇航员</span></button>
-    <button class="opt-btn" data-look="6"><span class="ico">📚</span><span class="nm">学生猫</span></button>
+    <button class="opt-btn" data-look="1"><span class="ico">🐱</span><span class="nm"><span data-label="原味">原味</span></span></button>
+    <button class="opt-btn" data-look="2"><span class="ico">🎨</span><span class="nm"><span data-label="艺术家">艺术家</span></span></button>
+    <button class="opt-btn" data-look="3"><span class="ico">🕶️</span><span class="nm"><span data-label="酷猫">酷猫</span></span></button>
+    <button class="opt-btn" data-look="4"><span class="ico">🔬</span><span class="nm"><span data-label="科学家">科学家</span></span></button>
+    <button class="opt-btn" data-look="5"><span class="ico">🚀</span><span class="nm"><span data-label="宇航员">宇航员</span></span></button>
+    <button class="opt-btn" data-look="6"><span class="ico">📚</span><span class="nm"><span data-label="学生猫">学生猫</span></span></button>
   </div>
 
   <div class="divider"></div>
-  <div class="section-title"><span>🎮 互动</span><small>效果随场景变化</small></div>
+  <div class="section-title"><span>🎮 <span data-label="互动">互动</span></span><small><span data-label="效果随场景变化">效果随场景变化</span></small></div>
   <div class="grid six">
-    <button class="opt-btn" data-act="interact"><span class="ico">🎮</span><span class="nm">互动</span></button>
-    <button class="opt-btn" data-act="fish"><span class="ico">🐟</span><span class="nm">钓一条鱼</span></button>
-    <button class="opt-btn" data-act="mouse"><span class="ico">🐭</span><span class="nm">放老鼠</span></button>
-    <button class="opt-btn" data-act="cheer"><span class="ico">💪</span><span class="nm">打气</span></button>
-    <button class="opt-btn" data-act="jump"><span class="ico">🦘</span><span class="nm">跳一下</span></button>
-    <button class="opt-btn" data-act="say"><span class="ico">💬</span><span class="nm">说句话</span></button>
+    <button class="opt-btn" data-act="interact"><span class="ico">🎮</span><span class="nm"><span data-label="互动">互动</span></span></button>
+    <button class="opt-btn" data-act="fish"><span class="ico">🐟</span><span class="nm"><span data-label="钓一条鱼">钓一条鱼</span></span></button>
+    <button class="opt-btn" data-act="mouse"><span class="ico">🐭</span><span class="nm"><span data-label="放老鼠">放老鼠</span></span></button>
+    <button class="opt-btn" data-act="cheer"><span class="ico">💪</span><span class="nm"><span data-label="打气">打气</span></span></button>
+    <button class="opt-btn" data-act="jump"><span class="ico">🦘</span><span class="nm"><span data-label="跳一下">跳一下</span></span></button>
+    <button class="opt-btn" data-act="say"><span class="ico">💬</span><span class="nm"><span data-label="说句话">说句话</span></span></button>
   </div>
 
   <div class="divider"></div>
-  <div class="section-title"><span>⏱ 专注倒计时</span><small>设备上敲一下切时长 · 连敲两下开始/暂停</small></div>
+  <div class="section-title"><span>⏱ <span data-label="专注倒计时">专注倒计时</span></span><small><span data-label="计时前单敲选时长，双敲开始或暂停">计时前单敲选时长，双敲开始或暂停</span></small></div>
   <div class="grid four">
-    <button class="opt-btn slim" data-min="15">15 分</button>
-    <button class="opt-btn slim" data-min="30">30 分</button>
-    <button class="opt-btn slim" data-min="45">45 分</button>
-    <button class="opt-btn slim" data-min="60">60 分</button>
+    <button class="opt-btn slim" data-min="15">15 <span data-label="分">分</span></button>
+    <button class="opt-btn slim" data-min="30">30 <span data-label="分">分</span></button>
+    <button class="opt-btn slim" data-min="45">45 <span data-label="分">分</span></button>
+    <button class="opt-btn slim" data-min="60">60 <span data-label="分">分</span></button>
   </div>
   <div class="grid six" style="margin-top:6px">
-    <button class="opt-btn" data-act="timer_start"><span class="ico">▶️</span><span class="nm">开始</span></button>
-    <button class="opt-btn" data-act="timer_pause"><span class="ico">⏯️</span><span class="nm">暂停/继续</span></button>
-    <button class="opt-btn" data-act="timer_reset"><span class="ico">🔄</span><span class="nm">重置</span></button>
+    <button class="opt-btn" data-act="timer_start"><span class="ico">▶️</span><span class="nm"><span data-label="开始">开始</span></span></button>
+    <button class="opt-btn" data-act="timer_pause"><span class="ico">⏯️</span><span class="nm"><span data-label="暂停/继续">暂停/继续</span></span></button>
+    <button class="opt-btn" data-act="timer_reset"><span class="ico">🔄</span><span class="nm"><span data-label="重置">重置</span></span></button>
   </div>
 
   <div class="divider"></div>
-  <div class="section-title"><span>⚙️ 偏好设置</span><small id="rev">配置版本 —</small></div>
-  <div class="grid six" style="margin-bottom:8px">
-    <label class="tog"><input type="checkbox" id="cfg-sound"> 音效</label>
-    <label class="tog"><input type="checkbox" id="cfg-auto"> 自动散步</label>
-    <label class="tog"><input type="checkbox" id="cfg-speech"> 气泡台词</label>
-    <label class="tog"><input type="checkbox" id="cfg-knock"> 敲击感应</label>
+  <div class="section-title"><span>⚙️ <span data-label="偏好设置">偏好设置</span></span><small id="rev"></small></div>
+  <div class="grid" style="margin-bottom:8px">
+    <label class="tog"><input type="checkbox" id="cfg-sound"><span data-label="音效">音效</span></label>
+    <label class="tog"><input type="checkbox" id="cfg-auto"><span data-label="自动散步">自动散步</span></label>
+    <label class="tog"><input type="checkbox" id="cfg-speech"><span data-label="气泡台词">气泡台词</span></label>
+    <label class="tog"><input type="checkbox" id="cfg-knock"><span data-label="敲击感应">敲击感应</span></label>
   </div>
-  <div class="section-title" style="margin-top:10px"><span>🔨 敲击灵敏度</span><small>轻敲不灵就选「灵敏」</small></div>
+  <div class="section-title" style="margin-top:10px"><span>🔨 <span data-label="敲击灵敏度">敲击灵敏度</span></span><small><span data-label="轻敲不灵就选「灵敏」">轻敲不灵就选「灵敏」</span></small></div>
   <div class="grid six" style="margin-bottom:8px">
-    <button class="opt-btn slim" data-sens="1">灵敏</button>
-    <button class="opt-btn slim" data-sens="2">标准</button>
-    <button class="opt-btn slim" data-sens="3">保守</button>
+    <button class="opt-btn slim" data-sens="1"><span data-label="灵敏">灵敏</span></button>
+    <button class="opt-btn slim" data-sens="2"><span data-label="标准">标准</span></button>
+    <button class="opt-btn slim" data-sens="3"><span data-label="保守">保守</span></button>
   </div>
-  <button id="save" class="save" style="width:100%">保存配置到设备</button>
+  <button id="save" class="save" style="width:100%"><span data-label="保存配置到设备">保存配置到设备</span></button>
 
-  <div class="hint">小电视与本机在同一 Wi-Fi 时，此页面可直接管理小猫。设备按键与物理敲击依然可用：敲一下按场景动作、连敲两下钓鱼/计时，左右键切场景。两边状态实时同步（每 1.5 秒刷新）。轻敲不灵就切换灵敏度档位；仍无反应可查应用目录下 knock-log.txt；位图或道具未生效可查 bitmap-log.txt。「渲染」一栏显示 位图+精灵猫 / 位图背景 / 精灵猫 / 线条版 四种模式；阶段 3 起四个场景各有预渲染背景（岸边池塘 / 鼠洞 / 课桌台灯）与蝴蝶、蜻蜓、鱼、老鼠、笔等道具精灵，任一贴图失败都会单独回退线条版。</div>
+  <div class="hint"><span data-label="按设备 HOME 或手柄 SELECT / HOME 退出。专注中长按上键重置。">按设备 HOME 或手柄 SELECT / HOME 退出。专注中长按上键重置。</span></div>
 </div>
 
 <div id="msg"></div>
@@ -153,6 +161,80 @@
 (function () {
   var token = '', revision = 0, state = {}, busy = false, sensLevel = 1;
   var $ = function (id) { return document.getElementById(id); };
+
+  var labels = [
+    ["小猫控制台", "小貓控制台", "Cat controls", "猫の設定", "Katzensteuerung"],
+    ["状态", "狀態", "Activity", "行動", "Aktivität"],
+    ["场景", "場景", "Scene", "シーン", "Szene"],
+    ["造型", "造型", "Look", "衣装", "Stil"],
+    ["位置 X", "位置 X", "X position", "X 座標", "X-Position"],
+    ["倒计时", "倒數計時", "Timer", "タイマー", "Timer"],
+    ["帧率", "幀率", "Frame rate", "フレームレート", "Bildrate"],
+    ["渲染", "繪製", "Graphics", "描画", "Grafik"],
+    ["散步", "散步", "Walk", "散歩", "Spaziergang"],
+    ["钓鱼", "釣魚", "Fishing", "釣り", "Angeln"],
+    ["捉鼠", "抓老鼠", "Chase", "ネズミ捕り", "Mäusejagd"],
+    ["奋斗", "專注", "Focus", "集中", "Fokus"],
+    ["衣橱", "衣櫥", "Wardrobe", "着せ替え", "Kleiderschrank"],
+    ["点一下就换", "點一下就換", "Choose a look", "衣装を選択", "Stil wählen"],
+    ["原味", "原味", "Classic", "いつもの猫", "Klassisch"],
+    ["艺术家", "藝術家", "Artist", "画家", "Künstler"],
+    ["酷猫", "酷貓", "Cool cat", "クール猫", "Coole Katze"],
+    ["科学家", "科學家", "Scientist", "科学者", "Forscher"],
+    ["宇航员", "太空人", "Astronaut", "宇宙飛行士", "Astronaut"],
+    ["学生猫", "學生貓", "Student", "学生猫", "Schüler"],
+    ["互动", "互動", "Interact", "遊ぶ", "Spielen"],
+    ["效果随场景变化", "依場景變化", "Varies by scene", "シーンで変化", "Je nach Szene"],
+    ["钓一条鱼", "釣一條魚", "Reel in", "釣り上げる", "Angeln"],
+    ["放老鼠", "放老鼠", "Release mouse", "ネズミを放す", "Maus loslassen"],
+    ["打气", "打氣", "Cheer", "応援", "Anfeuern"],
+    ["跳一下", "跳一下", "Jump", "ジャンプ", "Springen"],
+    ["说句话", "說句話", "Speak", "話す", "Sprechen"],
+    ["专注倒计时", "專注倒數", "Focus timer", "集中タイマー", "Fokustimer"],
+    ["开始", "開始", "Start", "開始", "Start"],
+    ["暂停/继续", "暫停/繼續", "Pause / resume", "一時停止・再開", "Pause / Weiter"],
+    ["重置", "重設", "Reset", "リセット", "Zurücksetzen"],
+    ["偏好设置", "偏好設定", "Preferences", "設定", "Einstellungen"],
+    ["音效", "音效", "Sounds", "効果音", "Töne"],
+    ["自动散步", "自動散步", "Auto walk", "自動散歩", "Automatisch laufen"],
+    ["气泡台词", "對話氣泡", "Speech bubbles", "吹き出し", "Sprechblasen"],
+    ["敲击感应", "敲擊感應", "Tap detection", "タップ検出", "Klopferkennung"],
+    ["敲击灵敏度", "敲擊靈敏度", "Tap sensitivity", "タップ感度", "Empfindlichkeit"],
+    ["灵敏", "靈敏", "High", "高", "Hoch"],
+    ["标准", "標準", "Normal", "標準", "Normal"],
+    ["保守", "保守", "Low", "低", "Niedrig"],
+    ["保存配置到设备", "儲存到裝置", "Save to device", "本体に保存", "Auf dem Gerät speichern"],
+    ["分", "分", "min", "分", "Min."],
+    ["连接失败", "連線失敗", "Offline", "接続できません", "Offline"],
+    ["连接中…", "連線中…", "Connecting…", "接続中…", "Verbindung…"],
+    ["已执行", "已執行", "Done", "完了", "Fertig"],
+    ["配置已保存到设备", "設定已儲存", "Saved", "保存しました", "Gespeichert"],
+    ["位图+精灵猫", "點陣背景和小貓", "Background and sprites", "背景とスプライト", "Hintergrund und Sprites"],
+    ["位图背景", "點陣背景", "Background", "背景", "Hintergrund"],
+    ["精灵猫", "小貓圖像", "Sprites", "スプライト", "Sprites"],
+    ["线条版", "線條版", "Line art", "線画", "Linien"],
+    ["修订", "修訂", "Revision", "更新番号", "Revision"],
+    ["计时前单敲选时长，双敲开始或暂停", "計時前單敲選時間，雙敲開始或暫停", "Tap to set time before starting. Double tap to start or pause.", "開始前に1回で時間設定、2回で開始・一時停止", "Vor dem Start 1× für Dauer, 2× für Start oder Pause"],
+    ["轻敲不灵就选「灵敏」", "輕敲沒反應可選「靈敏」", "Use High for light taps", "軽く叩くときは高に設定", "Hoch für leichtes Klopfen"],
+    ["按设备 HOME 或手柄 SELECT / HOME 退出。专注中长按上键重置。", "按裝置 HOME 或手把 SELECT / HOME 離開。專注時長按上鍵重設。", "Press HOME on the device or SELECT / HOME on the controller to exit. Hold Up to reset the timer.", "本体の HOME またはコントローラーの SELECT / HOME で終了。上長押しでリセット。", "Zum Beenden HOME am Gerät oder SELECT / HOME am Controller drücken. Zum Zurücksetzen oben gedrückt halten."],
+    ["设置已更改，请重试", "設定已變更，請重試", "Settings changed. Try again.", "設定が変わりました。再試行してください。", "Einstellungen geändert. Erneut versuchen."]
+  ];
+  var words = {}, language, dirty = false;
+  function tr(key) { return words[key] || key; }
+  function setLanguage(tag) {
+    if (language === tag) return;
+    language = tag;
+    var column = ['zh-CN','zh-TW','en','ja','de'].indexOf(tag);
+    labels.forEach(function(row) { words[row[0]] = row[column] || row[2]; });
+    document.documentElement.lang = column < 0 ? 'en' : tag;
+    document.title = 'StrivingCat · ' + tr('小猫控制台');
+    document.querySelectorAll('[data-label]').forEach(function(el) {
+      el.textContent = tr(el.dataset.label);
+    });
+  }
+  document.querySelectorAll('input[type=checkbox]').forEach(function(el) {
+    el.onchange = function() { dirty = true; };
+  });
 
   function toast(text, isErr) {
     var m = $('msg');
@@ -163,7 +245,7 @@
   }
 
   function api(path, options) {
-    return fetch(path, options).then(function (r) {
+    return fetch(location.pathname.replace(/\/?$/, '/') + path, options).then(function (r) {
       return r.json().then(function (j) {
         if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
         return j;
@@ -180,17 +262,18 @@
       body: JSON.stringify(payload)
     }).then(function (j) {
       apply(j);
-      toast('已执行');
+      toast(tr('已执行'));
     }).catch(function (e) {
-      toast(e.message, true);
-      if (e.message === 'expired') refresh();
+      toast(e.message === 'conflict' ? tr('设置已更改，请重试') : e.message, true);
+      if (e.message === 'expired') dirty = false;
     }).finally(function () { busy = false; });
   }
 
   function apply(j) {
+    setLanguage(j.language || 'en');
     state = j;
     token = j.token || token;
-    revision = j.revision != null ? j.revision : revision;
+    if (!dirty) revision = j.revision != null ? j.revision : revision;
     render();
   }
 
@@ -200,17 +283,17 @@
     $('s-look').textContent = (state.look || 0) + '/6 ' + (state.look_name || '—');
     $('s-x').textContent = state.x != null ? state.x : '—';
     $('s-fps').textContent = state.fps ? state.fps + ' fps' : '—';
-    $('s-render').textContent = ({ 'bitmap+sprite': '位图+精灵猫', 'bitmap': '位图背景',
-      'sprite': '精灵猫', 'lines': '线条版' })[state.render_mode] || '线条版';
+    $('s-render').textContent = tr(({ 'bitmap+sprite': '位图+精灵猫', 'bitmap': '位图背景',
+      'sprite': '精灵猫', 'lines': '线条版' })[state.render_mode] || '线条版');
     var left = state.timer_left || 0;
     $('s-timer').textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' +
                                String(left % 60).padStart(2, '0') + ' ' + (state.timer_state_name || '');
     var total = (state.timer_min || 30) * 60;
     $('s-bar').style.width = (total ? Math.max(0, Math.min(100, left / total * 100)) : 0) + '%';
-    $('ver').textContent = 'v' + (state.version || '?') + ' · 修订 ' + revision;
-    $('rev').textContent = '配置版本 ' + revision + '（保存时校验，避免互相覆盖）';
+    $('ver').textContent = 'v' + (state.version || '?') + ' · ' + tr('修订') + ' ' + revision;
+    $('rev').textContent = tr('修订') + ' ' + revision;
     $('dot').className = 'dot';
-    $('scene-desc').textContent = state.scene_name ? state.scene_name + '模式' : '点按钮切换';
+    $('scene-desc').textContent = state.scene_name || '';
 
     var sc = state.scene || 0;
     document.querySelectorAll('#scenes button').forEach(function (b) {
@@ -223,6 +306,10 @@
     document.querySelectorAll('[data-min]').forEach(function (b) {
       b.className = (+b.dataset.min === (state.timer_min || 30)) ? 'opt-btn slim active' : 'opt-btn slim';
     });
+    var active = state.timer_state === 'run' || state.timer_state === 'pause';
+    document.querySelectorAll('[data-min]').forEach(function(b) { b.disabled = active; });
+    document.querySelector('[data-act="timer_start"]').disabled = active;
+    if (dirty) return;
     var c = state.config || {};
     $('cfg-sound').checked = !!c.sound;
     $('cfg-auto').checked = !!c.auto_walk;
@@ -235,11 +322,13 @@
   }
 
   function refresh() {
+    if (busy) return;
+    var previous = state;
     api('state').then(function (j) {
-      apply(j);
+      if (!busy && state === previous) apply(j);
     }).catch(function () {
       $('dot').className = 'dot off';
-      $('ver').textContent = '连接失败';
+      $('ver').textContent = tr('连接失败');
     });
   }
 
@@ -257,6 +346,7 @@
   });
   document.querySelectorAll('[data-sens]').forEach(function (b) {
     b.onclick = function () {
+      if (busy) return;
       sensLevel = +b.dataset.sens;
       document.querySelectorAll('[data-sens]').forEach(function (o) {
         o.className = (o === b) ? 'opt-btn slim active' : 'opt-btn slim';
@@ -281,10 +371,10 @@
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token: token, revision: revision, config: cfg })
-    }).then(function (j) { apply(j); toast('配置已保存到设备'); })
+    }).then(function (j) { dirty = false; apply(j); toast(tr('配置已保存到设备')); })
       .catch(function (e) {
-        toast(e.message, true);
-        if (e.message === 'conflict') refresh();
+        toast(e.message === 'conflict' ? tr('设置已更改，请重试') : e.message, true);
+        if (e.message === 'conflict') dirty = false;
       }).finally(function () { busy = false; });
   };
 

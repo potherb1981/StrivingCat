@@ -1,6 +1,6 @@
 # StrivingCat · HoloCubic 版
 
-把网页版电子小猫 和 **ClocTeck 新版 HoloCubic**（ESP32-S3 / 320×240 / Lua + LVGL 8.3）的应用包。
+适用于 **ClocTeck HoloCubic**（ESP32-S3 / 320×240 / Lua + LVGL 8.3），推荐固件 1.221。
 
 ## 效果预览
 
@@ -21,13 +21,13 @@
   - **捉老鼠**：抛出老鼠，小猫追捕
   - **奋斗**：绑努力绑带，课桌前学习；15/30/45/60 分钟专注倒计时，结束响铃
 - 音效：I2S 实时合成 PCM，无音频文件，跟随系统统一音量
-- 中文：内置 Noto Sans CJK 12px 子集（来自官方示例仓库）
+- 界面跟随设备语言，支持简体中文、繁體中文、English、日本語、Deutsch，其他语言回退英文。更改系统语言后请重开应用。
 - **浏览器管理页面**：参考官方 `CyberAquarium` 的 WebUI 模式，同一个 Wi-Fi 下用浏览器即可管理小猫（切换场景/造型、倒计时、偏好设置、触发互动），与设备按键双向实时同步
 
 ## 安装
 
 1. 小电视连上 Wi-Fi，记下屏幕显示的 IP，例如 `192.168.1.42`。
-2. 浏览器打开 `http://<设备IP>/devtools/`，用文件管理把 `StrivingCat/package/` **整个目录**上传到 `/sd/apps/StrivingCat/`。
+2. 浏览器打开 `http://<设备IP>/devtools/`，用文件管理把仓库根目录下列出的运行文件和子目录上传到 `/sd/apps/StrivingCat/`。
    也可以用固件文件接口：`PUT /api/system/fs/upload?path=/sd/apps/StrivingCat/...`。
 3. 在 Launcher 里短按 **DOWN** 重扫应用（或调用 `app.rescan()` / 重启设备）。
 4. 打开 **StrivingCat** 即可。
@@ -38,22 +38,23 @@
 /sd/apps/StrivingCat/
 ├── app.info
 ├── main.lua
+├── locale.lua             ← 系统语言与界面翻译
 ├── main.png
-├── info.html             ← 应用信息页（说明 + 8 张内嵌截图）
+├── info.html             ← 应用信息页（说明 + 7 张内嵌预览图）
 ├── control.html          ← 浏览器管理页面
 ├── web.lua               ← WebUI 后端（httpd 路由 + 配置持久化）
 ├── img/                  ← 43 张 BMP565 资源（约 1.3MB）
 │   ├── bg_{walk,fish,mouse,study}.bmp
 │   │                            4 张全屏背景（地形/HUD 带已烘焙）
 │   ├── {idle,walk,sleep,study,jump}_{r,l}{0..N}.bmp
-│   │                            28 张姿态帧 × 双朝向
+│   │                            双向共 28 张姿态帧
 │   ├── outfit_2..6.bmp           5 套服装 overlay
 │   ├── band.bmp                  场景 4 奋斗绑带（白字「奋斗」）
 │   ├── prop_{butterfly,dragonfly,fish,mouse,pen}.bmp
 │   │                            5 张动态道具精灵（阶段 3）
 │   └── assets.lua                资源清单（阶段 3 生成）
 └── font/
-    ├── noto_sans_sc_medium_12_2bpp_common3000.bin
+    ├── cat_{zh-CN,zh-TW,ja,de}.bin
     └── OFL-NotoSansCJK.txt
 ```
 
@@ -62,10 +63,10 @@
 打开应用后，在同一 Wi-Fi 下用浏览器访问：
 
 ```text
-http://<设备IP>/<route_base>/
+http://<设备IP><route_base>/
 ```
 
-其中 `<route_base>` 是固件给应用分配的路由前缀（通常是 `/apps/StrivingCat` 之类，以 `app.route_base()` 返回值为准）。直接访问根路径会返回管理页面。
+其中 `<route_base>` 是固件给应用分配的路由前缀（通常是 `/StrivingCat` 之类，以 `app.route_base()` 返回值为准）。直接访问根路径会返回管理页面。
 
 页面可以做：
 
@@ -93,11 +94,11 @@ http://<设备IP>/<route_base>/
 
 | 档位 | delta 阈值 | force 偏离 1g | 适用 |
 | --- | --- | --- | --- |
-| 灵敏（默认） | 0.14g | 0.06 | 轻敲即可，推荐先用这档 |
-| 标准 | 0.20g | 0.08 | 平衡 |
-| 保守 | 0.30g | 0.12 | 环境晃动多、防误触 |
+| 灵敏（默认） | 0.10g | 0.06 | 轻敲即可，推荐先用这档 |
+| 标准 | 0.16g | 0.08 | 平衡 |
+| 保守 | 0.22g | 0.12 | 环境晃动多、防误触 |
 
-参数集中在 `main.lua` 顶部 `KNOCK_LEVELS` / `KNOCK_COOLDOWN` / `KNOCK_DOUBLE_FRAMES`。
+参数集中在 `main.lua` 顶部 `KNOCK_LEVELS` / `KNOCK_COOLDOWN` / `DOUBLE_MS`。
 
 > **重要**：必须注册 `app.on("imu", ...)` 才会激活 IMU 事件源——官方 `CyberAquarium` 也是这么做的。只轮询 `imu.raw()` 而不注册事件，`seq` 会长期不变，敲击永远不触发。这一条是「敲击没反应」的头号原因。
 
@@ -105,16 +106,16 @@ http://<设备IP>/<route_base>/
 
 | 场景 | 敲一下 | 连敲两下 |
 | --- | --- | --- |
-| 🚶 散步 | 切换衣橱（换装） | 换两套造型 |
+| 🚶 散步 | 切换衣橱（换装） | 换一套造型 |
 | 🎣 钓鱼 | 飞来蝴蝶或蜻蜓，小猫去追 | 钓起一条小鱼 |
-| 🐭 捉鼠 | 抛出一只老鼠，小猫去追 | 再放一只 |
+| 🐭 捉鼠 | 抛出一只老鼠，小猫去追 | 同单敲 |
 | 📖 奋斗 | 切换 15/30/45/60 分钟 | 开始 / 暂停 / 继续倒计时 |
 
 > **敲不灵敏？** 管理页切到「灵敏」；仍不行就调低 `KNOCK_LEVELS` 的 delta 阈值。**误触发？** 切「保守」或调大冷却 `KNOCK_COOLDOWN`。SDK 无原生敲击 API，这是纯软件识别，需要实机微调。
 
 ### 敲击没反应怎么排查
 
-应用启动会在应用目录写 `knock-log.txt`（每轮启动重置），照下面的顺序看：
+诊断默认关闭。将 `KNOCK_DIAG` 设为 true 并重开应用后，应用会在应用目录写 `knock-log.txt`（每轮启动重置），照下面的顺序看：
 
 | 日志内容 | 说明 / 处理 |
 | --- | --- |
@@ -124,7 +125,7 @@ http://<设备IP>/<route_base>/
 | 有心跳但 `samples=0` | `seq` 不变，IMU 没有新采样（事件源或采样任务未启动） |
 | `samples` 增长但没有 `impulse` | 冲击太弱，管理页切「灵敏」或调低 `KNOCK_LEVELS` 阈值 |
 | 有 `impulse`、无 `KNOCK confirmed` | 冲击落在冷却内（余振被合并），属正常；若每下敲击都无确认，调小 `KNOCK_COOLDOWN` |
-| 有两条 `KNOCK confirmed` 但没触发双击动作 | 冷却 ≥ 双击窗口，调小 `KNOCK_COOLDOWN` 或调大 `KNOCK_DOUBLE_FRAMES` |
+| 有两条 `KNOCK confirmed` 但没触发双击动作 | 冷却 ≥ 双击窗口，调小 `KNOCK_COOLDOWN` 或调大 `DOUBLE_MS` |
 | `KNOCK confirmed` 但画面没变化 | 检测已通，问题在动作分发；确认管理页「敲击感应」是勾选状态 |
 
 `impulse` 行会打出实际 `delta`、`force` 和当前阈值 `th`，可以直接据此选档位。排查完把 `KNOCK_DIAG` 设为 `false` 关掉日志写入。
@@ -137,15 +138,19 @@ http://<设备IP>/<route_base>/
 | 下（短按） | 切换造型 |
 | 上（短按） | 按场景互动（换装 / 出虫 / 放老鼠 / 切时长） |
 | 上（双击） | 钓鱼：钓小鱼；奋斗：开始/暂停 |
-| HOME | 退出 |
+| 上（长按） | 奋斗场景重置计时。运行、暂停时单敲不会更改时长 |
+| 机身 HOME（短按） | 退出 |
+| HID Pad 手柄 SELECT / HOME | 退出。使用 ble-main 标准映射 |
 
-网页版 `wardrobe.html` 是点击/双击交互；管理页 `control.html` 通过 Wi-Fi 控制，两边状态实时同步。
+管理页 `control.html` 通过 Wi-Fi 控制，两边状态实时同步。
 
 ## 实现说明
 
-- 单文件 `main.lua`，用 `tmr` 以 20fps 驱动，LVGL Canvas 逐帧绘制（官方示例 `ConwayLife`、`Spectrum` 同类做法）。
+- 入口 `main.lua`，用 `tmr` 以 20fps 驱动，LVGL Canvas 逐帧绘制（官方示例 `ConwayLife`、`Spectrum` 同类做法）。
 - 对 `lv_canvas_draw_rect` / `lv_canvas_draw_line` 做了 dsc 与简写两种签名探测，兼容不同固件绑定。
 - 所有定时器、按键监听、I2S、字体句柄在退出时释放，符合官方 App 生命周期要求。
 - 音效首次互动时才初始化 I2S（GPIO 48），失败会静默降级，不影响动画。
 
+## 字体
 
+12px 字库由 [Noto Sans CJK Medium](https://github.com/notofonts/noto-cjk/tree/main/Sans/OTF) 的 SC、TC、JP 字体生成，遵循 font/OFL-NotoSansCJK.txt。英文和德文共用带 ASCII 的 cat_de.bin。增补翻译时请同步更新字库。使用 lv_font_conv，参数为 --size 12 --bpp 2 --format bin --no-kerning -r 0x20-0x7E，另用 --symbols 添加 locale.lua 中对应语言的非 ASCII 字符。
